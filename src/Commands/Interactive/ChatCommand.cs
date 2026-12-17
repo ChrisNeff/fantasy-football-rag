@@ -4,6 +4,7 @@ using Azure.Identity;
 using Azure.Search.Documents.Indexes;
 using System.ClientModel;
 using System.Diagnostics;
+using FantasyFootballRag.Foundry;
 using FantasyFootballRag.Retrieval;
 using FantasyFootballRag.Tracing;
 using Microsoft.Extensions.Configuration;
@@ -45,7 +46,7 @@ public class ChatCommand
             ?? throw new InvalidOperationException("Set Search:IndexName in appsettings.json.");
 
         var credential = new DefaultAzureCredential();
-        var openAiClient = new AzureOpenAIClient(new Uri(foundryEndpoint), credential);
+        var openAiClient = FoundryClientFactory.Create(_config, foundryEndpoint, credential);
         var chatClient = openAiClient.GetChatClient(chatDeployment);
         var embeddingClient = openAiClient.GetEmbeddingClient(embeddingDeployment);
         var indexClient = new SearchIndexClient(new Uri(searchEndpoint), credential);
@@ -68,6 +69,8 @@ public class ChatCommand
 
         // Trace log — relative paths resolve against the working directory (repo root under `just`)
         using var traceWriter = new TraceWriter(_config["Tracing:Directory"] ?? "eval/traces");
+        // Stub runs must never be mistaken for real model output when reading traces later
+        string chatModelLabel = FoundryClientFactory.IsStub(_config) ? $"{chatDeployment} (stub)" : chatDeployment;
         const string mode = "hybrid";
         const int topK = 3;
         int turn = 0;
@@ -102,7 +105,7 @@ public class ChatCommand
             TraceRecord NewTrace(List<ChunkResult>? retrieved, string? userMsg, string? answer, string? error,
                 long retrievalMs, long generationMs) => new(
                     TraceWriter.SchemaVersion, Guid.NewGuid().ToString("N")[..12], traceWriter.SessionId, turn,
-                    DateTimeOffset.Now, question, mode, topK, null, chatDeployment,
+                    DateTimeOffset.Now, question, mode, topK, null, chatModelLabel,
                     TraceWriter.Hash(ContextFormatter.SystemPrompt), history.Count / 2,
                     retrieved is null ? [] : TraceWriter.ToTraceChunks(retrieved),
                     userMsg, answer, error, retrievalMs, generationMs);

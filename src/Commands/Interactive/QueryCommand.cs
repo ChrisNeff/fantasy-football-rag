@@ -2,6 +2,7 @@ using Azure;
 using Azure.AI.OpenAI;
 using Azure.Identity;
 using Azure.Search.Documents.Indexes;
+using FantasyFootballRag.Foundry;
 using FantasyFootballRag.Retrieval;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
@@ -47,7 +48,7 @@ public class QueryCommand
             ?? throw new InvalidOperationException("Set Search:IndexName in appsettings.json.");
 
         var credential = new DefaultAzureCredential();
-        var openAiClient = new AzureOpenAIClient(new Uri(foundryEndpoint), credential);
+        var openAiClient = FoundryClientFactory.Create(_config, foundryEndpoint, credential);
         var embeddingClient = openAiClient.GetEmbeddingClient(embeddingDeployment);
         var indexClient = new SearchIndexClient(new Uri(searchEndpoint), credential);
         var searchClient = indexClient.GetSearchClient(indexName);

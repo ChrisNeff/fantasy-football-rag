@@ -1,0 +1,10 @@
+{
+  "defaultAnswer": "I don't have that information in my dataset.",
+  "embeddingDimensions": 1536,
+  "rules": [
+    { "match": "simulate-429", "status": 429 },
+    { "match": "simulate-500", "status": 500 },
+    { "match": "Chase in Week 5", "answer": "Ja'Marr Chase had 193 receiving yards in Week 5, 2024 (per SRC-1)." },
+    { "match": "Week 5", "answer": "Stubbed Week 5 answer (per SRC-1)." }
+  ]
+}

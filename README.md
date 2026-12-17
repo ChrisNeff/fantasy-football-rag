@@ -63,6 +63,24 @@ docs/
   w2-ingestion-plan.md
 ```
 
+## Stub mode (no Foundry calls)
+
+Set `Foundry:Mode` to `Stub` to answer chat and embedding calls locally, so the pipeline,
+tracing and error paths can be exercised without model access or cost:
+
+```bash
+Foundry__Mode=Stub just chat     # or: dotnet run --project src -- chat
+```
+
+- Chat replies come from `eval/stubs/foundry-stub.json` (override with `Foundry:StubFile`). Rules
+  are checked top to bottom against the question only; the first `match` (case-insensitive
+  substring) wins. A rule gives either an `answer` or a `status` (e.g. 429, 500) to simulate a
+  model failure. No match returns `defaultAnswer`.
+- Embeddings are deterministic pseudo-vectors (same text gives the same vector, no meaning), so
+  in hybrid search only the keyword half is meaningful.
+- Azure AI Search is **not** stubbed: `chat`, `query` and `ingest` still need the index and `az login`.
+- Traces from stub runs record the model as `<deployment> (stub)`.
+
 ## Getting Started
 
 > Prerequisites: .NET 10 SDK, Azure CLI (`az login`), a subscription that can create a Foundry resource.

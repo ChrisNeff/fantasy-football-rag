@@ -1,6 +1,7 @@
 using Azure;
 using Azure.AI.OpenAI;
 using Azure.Identity;
+using FantasyFootballRag.Foundry;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
 using OpenAI.Chat;
@@ -36,7 +37,7 @@ public class ModelCheckCommand
 
         _logger.LogDebug("Testing model endpoint {Endpoint} / {Deployment}", endpoint, deployment);
 
-        var client = new AzureOpenAIClient(new Uri(endpoint), new DefaultAzureCredential());
+        var client = FoundryClientFactory.Create(_config, endpoint, new DefaultAzureCredential());
         ChatClient chat = client.GetChatClient(deployment);
 
         ChatCompletion completion;
