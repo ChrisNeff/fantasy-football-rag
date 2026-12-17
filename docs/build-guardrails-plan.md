@@ -2,7 +2,8 @@
 
 **Status:** planned, not started. Written 2026-12-17.
 **Branch:** `chore/build-guardrails`, cut from `main` at `c6e0a2b`.
-**Decision recorded:** Option A for Semantic Kernel (remove it, do not bump it).
+**Decision recorded:** Option B for Semantic Kernel (bump it to a patched version, keep it). Changed
+from Option A (remove it) on 2026-12-17; the Option A findings are kept below for reference.
 
 ## Why
 
@@ -24,44 +25,67 @@ Measured against a scratch copy of this repo with petclinic's guardrails applied
 Working rules for the branch: conventional-commit messages, show each diff and message before
 committing, no push of anything beyond this branch without approval, no AI trailers.
 
-## Step 1: Remove Semantic Kernel
+## Step 1: Bump Semantic Kernel to a patched version
 
-Semantic Kernel is used in one place: `ChatHistory` and `AuthorRole` in
-`src/Commands/Interactive/ChatCommand.cs`. Removing the package clears all three restore errors,
-and `dotnet list package --vulnerable --include-transitive` then reports nothing.
+Semantic Kernel (SK) 1.30.0 causes all three restore errors (NU1904 critical vulnerability,
+GHSA-2ww3-72rp-wpp4, fixed in `Microsoft.SemanticKernel.Core` 1.71.0; 2x NU1608 version conflict).
+SK stays in the project: it is used only for `ChatHistory` in `ChatCommand.cs` today, but it is
+the intended base for later phases.
 
-Option B (bump to a patched version, fixed in `Microsoft.SemanticKernel.Core` 1.71.0, latest
-1.83.0) was rejected: a large version jump may force a newer `OpenAI` / `Azure.AI.OpenAI`, which
-the stub transport in `src/Foundry/` depends on, and it keeps a package that does one job.
+### Tested in a scratch copy (2026-12-17)
+
+Bumping SK alone fails restore with NU1605: both patched SK versions need a newer
+`Azure.AI.OpenAI` than the 2.1.0 pinned here, and **there is no stable release past 2.1.0**, so
+the bump pulls in a prerelease. Pinning `Azure.AI.OpenAI` explicitly fixes it:
+
+| SK | `Azure.AI.OpenAI` | `OpenAI` (transitive) | Build | Vulnerable packages | Stub-mode chat run |
+|---|---|---|---|---|---|
+| **1.71.0** (first patched) | 2.7.0-beta.2 | 2.7.0 | 0 warnings, 0 errors | none | passes |
+| 1.83.0 (latest) | 2.9.0-beta.1 | 2.10.0 | 0 warnings, 0 errors | none | passes |
+
+Both pass the 4-question stub run (answers, a simulated 429 recorded as an error, session
+continues). The stub transport in `src/Foundry/` needed no change. One cosmetic difference: the
+newer SDK formats the error text as `HTTP 429 (: stub_error)`.
+
+**Chosen: SK 1.71.0 with `Azure.AI.OpenAI` 2.7.0-beta.2.** It is the smallest jump that removes the
+vulnerability. Moving to 1.83.0 later is a one-line change and was shown to build.
 
 ### Changes
 
-1. `src/FantasyFootballRag.csproj`: delete the `Microsoft.SemanticKernel` line. Keep CRLF endings.
-2. `ChatCommand.cs`:
-   - Delete `using Microsoft.SemanticKernel.ChatCompletion;`.
-   - Replace `ChatHistory history` with `List<OpenAI.Chat.ChatMessage> history`, holding only user
-     and assistant turns.
-   - Build each turn's messages as `[SystemChatMessage, ..history, UserChatMessage(userMessage)]`.
-   - After a successful reply, append a `UserChatMessage` and an `AssistantChatMessage`.
-   - Remove the `AuthorRole` branching loop.
-   - `history.Count / 2` still equals completed turns, so `historyTurns` in traces keeps its
-     meaning.
-3. Docs: README line 16 ("Orchestration: Semantic Kernel"), `docs/architecture.md` lines 88 and 92,
-   `docs/goals.md` line 33. Reword to "direct OpenAI SDK, Agent Framework in Phase 3". Leave
-   historical roadmap rows alone.
+1. `src/FantasyFootballRag.csproj` (keep CRLF endings):
+   - `Microsoft.SemanticKernel` 1.30.0 to 1.71.0
+   - `Azure.AI.OpenAI` 2.1.0 to 2.7.0-beta.2
+2. No source changes expected. If the build shows any, fix them in the same commit.
+3. No doc changes: SK is still part of the stack.
 
-### Commits
+### Commit
 
-- `refactor(chat): replace Semantic Kernel ChatHistory with a plain message list`
-- `docs: drop Semantic Kernel from the stack description`
+- `build(deps): bump Semantic Kernel to 1.71.0 to fix GHSA-2ww3-72rp-wpp4`
 
 ### Done when
 
 - `dotnet build` shows 0 warnings and 0 errors.
 - `dotnet list package --vulnerable --include-transitive` is empty.
-- A stub-mode chat run of 4 questions (one containing `simulate-429`) gives the same answers and
-  trace shapes as before, with `historyTurns` at 0, 1, 1 and 2. A failed turn adds nothing to the
-  history, as it does today.
+- The 4-question stub run (one question containing `simulate-429`) behaves as before, with
+  `historyTurns` at 0, 1, 1 and 2.
+- **Live check once the Foundry deployments exist again:** `just model` and a `just chat` question.
+  The stub test cannot prove the prerelease SDK still talks to real Foundry, and the deployments
+  returned 404 on 2026-12-17. Do not merge the branch before this passes.
+
+### Risks
+
+- A prerelease SDK is now a direct dependency. It was chosen because no stable version satisfies
+  patched SK, and it should be revisited when `Azure.AI.OpenAI` ships a stable 2.x past 2.1.0.
+- `OpenAI` and `System.ClientModel` move with it (transitive). The stub's `ClientRetryPolicy` and
+  transport hooks worked unchanged, but they are the first place to look if something breaks.
+- `CentralPackageTransitivePinning` (step 3) will need the same `Azure.AI.OpenAI` pin carried over.
+
+### Option A (not chosen): remove Semantic Kernel
+
+Replace `ChatHistory` with a plain `List<OpenAI.Chat.ChatMessage>` in `ChatCommand` and drop the
+package. In a scratch copy this cleared all three restore errors with no vulnerable or deprecated
+packages left, and nothing else depended on SK. It would also need README and
+`docs/architecture.md` wording changes. Rejected in favor of keeping SK for later phases.
 
 ## Step 2: Add the guardrails
 
