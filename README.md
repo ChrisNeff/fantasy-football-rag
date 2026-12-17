@@ -65,7 +65,7 @@ docs/
 
 ## Getting Started
 
-> Prerequisites: .NET 8 SDK, Azure CLI (`az login`), a subscription that can create a Foundry resource.
+> Prerequisites: .NET 10 SDK, Azure CLI (`az login`), a subscription that can create a Foundry resource.
 > Optional: [`just`](https://github.com/casey/just) (`brew install just`) for the shortcuts below.
 
 ### With `just` (shortcut)
