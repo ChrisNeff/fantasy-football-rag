@@ -2,7 +2,10 @@ using Azure;
 using Azure.AI.OpenAI;
 using Azure.Identity;
 using Azure.Search.Documents.Indexes;
+using System.ClientModel;
+using System.Diagnostics;
 using FantasyFootballRag.Retrieval;
+using FantasyFootballRag.Tracing;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
 using Microsoft.SemanticKernel.ChatCompletion;
@@ -14,7 +17,8 @@ namespace FantasyFootballRag.Commands.Interactive;
 
 /// <summary>
 /// Interactive RAG chat loop with grounded answers and citations.
-/// Session Q&A is written to logs/session-{timestamp}.log for eval traceability.
+/// Session Q&A is written to logs/session-{timestamp}.log for eval traceability; a full per-question
+/// trace (retrieved chunks, prompt, answer, timings) goes to eval/traces/trace-{timestamp}.jsonl.
 /// </summary>
 public class ChatCommand
 {
@@ -62,8 +66,15 @@ public class ChatCommand
 
         _logger.LogInformation("Session log: {LogPath}", logPath);
 
+        // Trace log — relative paths resolve against the working directory (repo root under `just`)
+        using var traceWriter = new TraceWriter(_config["Tracing:Directory"] ?? "eval/traces");
+        const string mode = "hybrid";
+        const int topK = 3;
+        int turn = 0;
+
         AnsiConsole.MarkupLine("[green]Fantasy Football RAG — Chat[/]  (type [grey]exit[/] to quit)");
         AnsiConsole.MarkupLine($"[grey]Session log:[/] {logPath}");
+        AnsiConsole.MarkupLine($"[grey]Trace log:[/]   {traceWriter.Path}");
         AnsiConsole.WriteLine();
 
         while (true)
@@ -85,18 +96,34 @@ public class ChatCommand
                 break;
 
             await sessionLog.WriteLineAsync($"Q: {question}");
+            turn++;
+
+            // Builds one trace line; chunks/userMessage are null-safe so error paths can reuse it
+            TraceRecord NewTrace(List<ChunkResult>? retrieved, string? userMsg, string? answer, string? error,
+                long retrievalMs, long generationMs) => new(
+                    TraceWriter.SchemaVersion, Guid.NewGuid().ToString("N")[..12], traceWriter.SessionId, turn,
+                    DateTimeOffset.Now, question, mode, topK, null, chatDeployment,
+                    TraceWriter.Hash(ContextFormatter.SystemPrompt), history.Count / 2,
+                    retrieved is null ? [] : TraceWriter.ToTraceChunks(retrieved),
+                    userMsg, answer, error, retrievalMs, generationMs);
 
             // Retrieve fresh chunks for this question
             List<ChunkResult> chunks;
+            var retrievalClock = Stopwatch.StartNew();
             try
             {
-                chunks = await retriever.RetrieveAsync(question, mode: "hybrid", topK: 3);
+                chunks = await retriever.RetrieveAsync(question, mode: mode, topK: topK);
+                retrievalClock.Stop();
             }
-            catch (RequestFailedException ex)
+            // Search throws RequestFailedException; the embedding call (OpenAI SDK) throws ClientResultException
+            catch (Exception ex) when (ex is RequestFailedException or ClientResultException)
             {
+                int status = HttpStatus(ex);
                 _logger.LogError(ex, "Retrieval failed for question: {Question}", question);
-                AnsiConsole.MarkupLine($"[red]✗ Retrieval error (HTTP {ex.Status}):[/] {ex.Message}");
-                await sessionLog.WriteLineAsync($"A: [RETRIEVAL ERROR: {ex.Status} — {ex.Message}]");
+                AnsiConsole.MarkupLine($"[red]✗ Retrieval error (HTTP {status}):[/] {ex.Message}");
+                await sessionLog.WriteLineAsync($"A: [RETRIEVAL ERROR: {status} — {ex.Message}]");
+                traceWriter.Write(NewTrace(null, null, null,
+                    $"retrieval HTTP {status}: {ex.Message}", retrievalClock.ElapsedMilliseconds, 0));
                 continue;
             }
 
@@ -117,18 +144,28 @@ public class ChatCommand
             messages.Add(new OpenAI.Chat.UserChatMessage(userMessage));
 
             string response;
+            var generationClock = Stopwatch.StartNew();
             try
             {
                 var completion = await chatClient.CompleteChatAsync(messages);
                 response = completion.Value.Content[0].Text;
+                generationClock.Stop();
             }
-            catch (RequestFailedException ex)
+            catch (Exception ex) when (ex is RequestFailedException or ClientResultException)
             {
+                int status = HttpStatus(ex);
                 _logger.LogError(ex, "Chat completion failed");
-                AnsiConsole.MarkupLine($"[red]✗ Model error (HTTP {ex.Status}):[/] {ex.Message}");
-                await sessionLog.WriteLineAsync($"A: [MODEL ERROR: {ex.Status} — {ex.Message}]");
+                AnsiConsole.MarkupLine($"[red]✗ Model error (HTTP {status}):[/] {ex.Message}");
+                await sessionLog.WriteLineAsync($"A: [MODEL ERROR: {status} — {ex.Message}]");
+                traceWriter.Write(NewTrace(chunks, userMessage, null,
+                    $"model HTTP {status}: {ex.Message}", retrievalClock.ElapsedMilliseconds,
+                    generationClock.ElapsedMilliseconds));
                 continue;
             }
+
+            // Trace before history grows so historyTurns counts only the turns the model saw as context
+            traceWriter.Write(NewTrace(chunks, userMessage, response, null,
+                retrievalClock.ElapsedMilliseconds, generationClock.ElapsedMilliseconds));
 
             history.AddUserMessage(userMessage);
             history.AddAssistantMessage(response);
@@ -138,9 +175,17 @@ public class ChatCommand
 
             await sessionLog.WriteLineAsync($"A: {response}");
             await sessionLog.WriteLineAsync();
+
         }
 
         await sessionLog.WriteLineAsync($"# Session ended {DateTime.Now:HH:mm:ss} — {history.Count / 2} turns");
         AnsiConsole.MarkupLine($"[grey]Session saved:[/] {logPath}");
     }
+
+    private static int HttpStatus(Exception ex) => ex switch
+    {
+        RequestFailedException r => r.Status,
+        ClientResultException c => c.Status,
+        _ => 0,
+    };
 }

@@ -75,7 +75,10 @@ public class HybridRetriever
                 result.Document.Player,
                 result.Document.Team,
                 result.Document.Week,
-                result.Document.SourceType
+                result.Document.SourceType,
+                result.Document.Id,
+                result.Document.Section,
+                result.Score
             ));
         }
 
