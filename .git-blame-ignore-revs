@@ -1,0 +1,5 @@
+# Bulk formatting commits that git blame should skip.
+# Enable locally with: git config blame.ignoreRevsFile .git-blame-ignore-revs
+
+# style: format the codebase with CSharpier
+34df3e411cd417e41a48b0e82af84d42b9ba0581
