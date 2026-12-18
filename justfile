@@ -44,3 +44,11 @@ build-debug:
 # delete all Azure resources for this project
 teardown:
     ./scripts/teardown-azure.sh
+
+# format all code with CSharpier
+format:
+    dotnet csharpier format .
+
+# fail if any file needs formatting (what CI runs)
+format-check:
+    dotnet csharpier check .
