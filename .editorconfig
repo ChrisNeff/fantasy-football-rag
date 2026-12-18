@@ -1,0 +1,55 @@
+root = true
+
+[*]
+indent_style = space
+end_of_line = lf
+charset = utf-8
+trim_trailing_whitespace = true
+insert_final_newline = true
+
+[*.{cs,csx}]
+indent_size = 4
+dotnet_sort_system_directives_first = true
+csharp_new_line_before_open_brace = all
+csharp_indent_case_contents = true
+csharp_space_after_cast = false
+csharp_style_var_for_built_in_types = true:suggestion
+csharp_style_var_when_type_is_apparent = true:suggestion
+csharp_style_var_elsewhere = true:suggestion
+csharp_prefer_braces = true:suggestion
+
+[*.{json,yml,yaml}]
+indent_size = 2
+
+[*.md]
+trim_trailing_whitespace = false
+
+# Naming and namespace rules enforced by `dotnet build` (see Directory.Build.props)
+[*.cs]
+csharp_style_namespace_declarations = file_scoped:error
+
+# CSharpier owns code layout (see .csharpierrc.yaml); this IDE whitespace rule would conflict with it.
+dotnet_diagnostic.IDE0055.severity = none
+
+# Make the naming rules below fail the build, not only dotnet format.
+dotnet_diagnostic.IDE1006.severity = error
+
+# Private static and const fields are PascalCase; listed before the instance-field rule so it wins.
+dotnet_naming_rule.private_static_const_fields_pascal_case.severity = error
+dotnet_naming_rule.private_static_const_fields_pascal_case.symbols = private_static_const_fields
+dotnet_naming_rule.private_static_const_fields_pascal_case.style = pascal_case
+
+# Private instance fields are _camelCase.
+dotnet_naming_rule.private_fields_underscore_camel.severity = error
+dotnet_naming_rule.private_fields_underscore_camel.symbols = private_fields
+dotnet_naming_rule.private_fields_underscore_camel.style = underscore_camel
+
+dotnet_naming_symbols.private_static_const_fields.applicable_kinds = field
+dotnet_naming_symbols.private_static_const_fields.applicable_accessibilities = private
+dotnet_naming_symbols.private_static_const_fields.required_modifiers = static
+dotnet_naming_symbols.private_fields.applicable_kinds = field
+dotnet_naming_symbols.private_fields.applicable_accessibilities = private
+
+dotnet_naming_style.pascal_case.capitalization = pascal_case
+dotnet_naming_style.underscore_camel.required_prefix = _
+dotnet_naming_style.underscore_camel.capitalization = camel_case

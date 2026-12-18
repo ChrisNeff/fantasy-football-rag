@@ -1,0 +1,5 @@
+P:System.DateTime.Now;Do not read the clock directly. Take the current time from an injected TimeProvider (timeProvider.GetUtcNow()).
+P:System.DateTime.UtcNow;Do not read the clock directly. Take the current time from an injected TimeProvider (timeProvider.GetUtcNow()).
+P:System.DateTime.Today;Do not read the clock directly. Take the current time from an injected TimeProvider (timeProvider.GetLocalNow()).
+P:System.DateTimeOffset.Now;Do not read the clock directly. Take the current time from an injected TimeProvider (timeProvider.GetLocalNow()).
+P:System.DateTimeOffset.UtcNow;Do not read the clock directly. Take the current time from an injected TimeProvider (timeProvider.GetUtcNow()).
