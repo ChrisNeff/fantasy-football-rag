@@ -25,11 +25,13 @@ public class ChatCommand
 {
     private readonly IConfiguration _config;
     private readonly ILogger<ChatCommand> _logger;
+    private readonly TimeProvider _time;
 
-    public ChatCommand(IConfiguration config, ILoggerFactory loggerFactory)
+    public ChatCommand(IConfiguration config, ILoggerFactory loggerFactory, TimeProvider? timeProvider = null)
     {
         _config = config;
         _logger = loggerFactory.CreateLogger<ChatCommand>();
+        _time = timeProvider ?? TimeProvider.System;
     }
 
     public async Task ExecuteAsync()
@@ -59,16 +61,18 @@ public class ChatCommand
         // Session log — written regardless of interactive vs. batch mode, useful for eval sweeps
         string logDir = Path.Combine(AppContext.BaseDirectory, "logs");
         Directory.CreateDirectory(logDir);
-        string logPath = Path.Combine(logDir, $"session-{DateTime.Now:yyyyMMdd-HHmmss}.log");
+        // One start time for the session log and the trace file, so the two can be paired by name
+        DateTimeOffset startedAt = _time.GetLocalNow();
+        string logPath = Path.Combine(logDir, $"session-{startedAt:yyyyMMdd-HHmmss}.log");
         await using var sessionLog = new StreamWriter(logPath, append: false) { AutoFlush = true };
-        await sessionLog.WriteLineAsync($"# FF RAG Session — {DateTime.Now:yyyy-MM-dd HH:mm:ss}");
+        await sessionLog.WriteLineAsync($"# FF RAG Session — {startedAt:yyyy-MM-dd HH:mm:ss}");
         await sessionLog.WriteLineAsync($"# Model: {chatDeployment}  Index: {indexName}");
         await sessionLog.WriteLineAsync();
 
         _logger.LogInformation("Session log: {LogPath}", logPath);
 
         // Trace log — relative paths resolve against the working directory (repo root under `just`)
-        using var traceWriter = new TraceWriter(_config["Tracing:Directory"] ?? "eval/traces");
+        using var traceWriter = new TraceWriter(_config["Tracing:Directory"] ?? "eval/traces", startedAt);
         // Stub runs must never be mistaken for real model output when reading traces later
         string chatModelLabel = FoundryClientFactory.IsStub(_config) ? $"{chatDeployment} (stub)" : chatDeployment;
         const string mode = "hybrid";
@@ -105,7 +109,7 @@ public class ChatCommand
             TraceRecord NewTrace(List<ChunkResult>? retrieved, string? userMsg, string? answer, string? error,
                 long retrievalMs, long generationMs) => new(
                     TraceWriter.SchemaVersion, Guid.NewGuid().ToString("N")[..12], traceWriter.SessionId, turn,
-                    DateTimeOffset.Now, question, mode, topK, null, chatModelLabel,
+                    _time.GetLocalNow(), question, mode, topK, null, chatModelLabel,
                     TraceWriter.Hash(ContextFormatter.SystemPrompt), history.Count / 2,
                     retrieved is null ? [] : TraceWriter.ToTraceChunks(retrieved),
                     userMsg, answer, error, retrievalMs, generationMs);
@@ -181,7 +185,7 @@ public class ChatCommand
 
         }
 
-        await sessionLog.WriteLineAsync($"# Session ended {DateTime.Now:HH:mm:ss} — {history.Count / 2} turns");
+        await sessionLog.WriteLineAsync($"# Session ended {_time.GetLocalNow():HH:mm:ss} — {history.Count / 2} turns");
         AnsiConsole.MarkupLine($"[grey]Session saved:[/] {logPath}");
     }
 
