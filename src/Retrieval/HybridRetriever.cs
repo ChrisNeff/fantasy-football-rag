@@ -7,7 +7,7 @@ using OpenAI.Embeddings;
 
 namespace FantasyFootballRag.Retrieval;
 
-public class HybridRetriever
+public class HybridRetriever : IRetriever
 {
     private readonly SearchClient _searchClient;
     private readonly EmbeddingClient _embeddingClient;
