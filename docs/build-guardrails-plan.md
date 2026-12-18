@@ -1,6 +1,8 @@
 # Build guardrails plan (steps 1 and 2)
 
-**Status:** planned, not started. Written 2026-12-17.
+**Status:** steps 1 and 2 done on the branch (2026-12-18), not pushed or merged. Written 2026-12-17.
+Open before merge: the live Foundry check from step 1 (`just model` and a `just chat` question), to
+be run once the deployments exist again. Steps 3 to 6 are not started.
 **Branch:** `chore/build-guardrails`, cut from `main` at `c6e0a2b`.
 **Decision recorded:** Option B for Semantic Kernel (bump it to a patched version, keep it). Changed
 from Option A (remove it) on 2026-12-17; the Option A findings are kept below for reference.
@@ -60,9 +62,11 @@ vulnerability. Moving to 1.83.0 later is a one-line change and was shown to buil
 
 ### Commit
 
+Done as `aa0f479`.
+
 - `build(deps): bump Semantic Kernel to 1.71.0 to fix GHSA-2ww3-72rp-wpp4`
 
-### Done when
+### Done when (all met 2026-12-18 except the live check)
 
 - `dotnet build` shows 0 warnings and 0 errors.
 - `dotnet list package --vulnerable --include-transitive` is empty.
@@ -89,6 +93,10 @@ packages left, and nothing else depended on SK. It would also need README and
 
 ## Step 2: Add the guardrails
 
+Done 2026-12-18 in commits `e5e5ef4` (2a), `757156d` and `c366f03` (2b), `5aeeafd` (2c). The build
+passes with 0 warnings and 0 errors, a temporary `DateTime.Now` failed with RS0030 and was reverted,
+and the stub run showed `historyTurns` 0, 1, 1, 2 with matching log and trace timestamps.
+
 Order matters: every commit must build, so the clock fix lands before the rules that would reject
 the old code.
 
@@ -111,7 +119,9 @@ Commit: `refactor(time): inject TimeProvider instead of reading the system clock
 
 - Add `.gitattributes`, copied from petclinic-dotnet (LF by default, `.sln` as CRLF, binaries
   marked).
-- Renormalize in its own commit. Only `src/FantasyFootballRag.csproj` changes, from CRLF to LF.
+- Renormalize in its own commit. `src/FantasyFootballRag.csproj` changes from CRLF to LF. The
+  `.sln` also shows a whitespace-only diff: its `eol=crlf` rule stores LF in the repo and checks
+  out CRLF, so it still reads as CRLF on disk.
 
 Commits: `chore: add .gitattributes` then
 `chore: renormalize line endings to match .gitattributes`
@@ -128,7 +138,7 @@ Commits: `chore: add .gitattributes` then
 
 Commit: `build: enforce guardrails (warnings as errors, banned clock APIs, style rules)`
 
-### Done when (step 2)
+### Done when (step 2) - all met 2026-12-18
 
 - Clean build, 0 warnings and 0 errors.
 - Negative test: temporarily add a `DateTime.Now`, confirm the build fails with RS0030, then
