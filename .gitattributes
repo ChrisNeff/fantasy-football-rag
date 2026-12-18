@@ -1,0 +1,35 @@
+# Normalize line endings: LF in the repository and in working trees.
+# (eol=lf overrides core.autocrlf / core.eol for these files.)
+* text=auto eol=lf
+
+# Windows-only formats that expect CRLF
+*.sln text eol=crlf
+*.slnx text eol=crlf
+*.bat text eol=crlf
+*.cmd text eol=crlf
+*.ps1 text eol=crlf
+*.psm1 text eol=crlf
+*.psd1 text eol=crlf
+
+# .NET and web sources: better diff hunk headers
+*.cs text diff=csharp
+*.csx text diff=csharp
+*.cshtml text diff=html
+*.html text diff=html
+*.css text diff=css
+*.md text diff=markdown
+# Source maps are generated; keep them out of diffs
+*.map text -diff
+
+# Binary files: never normalize or diff as text
+*.db binary
+*.ico binary
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.webp binary
+*.pdf binary
+*.zip binary
+*.gz binary
+*.7z binary
