@@ -23,7 +23,8 @@ public class StubFoundryConfig
 
     public static StubFoundryConfig Load(string path)
     {
-        if (!File.Exists(path)) return new StubFoundryConfig();
+        if (!File.Exists(path))
+            return new StubFoundryConfig();
         var options = new JsonSerializerOptions { PropertyNameCaseInsensitive = true };
         return JsonSerializer.Deserialize<StubFoundryConfig>(File.ReadAllText(path), options)
             ?? new StubFoundryConfig();

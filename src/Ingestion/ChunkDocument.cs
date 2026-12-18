@@ -14,7 +14,10 @@ public class ChunkDocument
     public string Content { get; set; } = "";
 
     // 1536 = text-embedding-3-small's published embedding dimension.
-    [VectorSearchField(VectorSearchDimensions = 1536, VectorSearchProfileName = "chunk-vector-profile")]
+    [VectorSearchField(
+        VectorSearchDimensions = 1536,
+        VectorSearchProfileName = "chunk-vector-profile"
+    )]
     public IReadOnlyList<float> ContentVector { get; set; } = Array.Empty<float>();
 
     [SimpleField(IsFilterable = true, IsFacetable = true)]

@@ -56,7 +56,8 @@ public class ArticleChunker
                     Player: null,
                     Team: null,
                     Week: null,
-                    Section: heading);
+                    Section: heading
+                );
             }
             else
             {
@@ -64,14 +65,19 @@ public class ArticleChunker
                 foreach (string window in SlideWindow(body))
                 {
                     yield return new Chunk(
-                        Id: Chunk.BuildDocId("articles", relativePath, $"sec{sectionIndex}_sub{subIndex}"),
+                        Id: Chunk.BuildDocId(
+                            "articles",
+                            relativePath,
+                            $"sec{sectionIndex}_sub{subIndex}"
+                        ),
                         Content: window,
                         SourceType: "article",
                         SourceFile: relativePath,
                         Player: null,
                         Team: null,
                         Week: null,
-                        Section: heading);
+                        Section: heading
+                    );
                     subIndex++;
                 }
             }

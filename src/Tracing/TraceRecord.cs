@@ -10,7 +10,8 @@ public record TraceChunk(
     string? Team,
     int? Week,
     string? Section,
-    string Content);
+    string Content
+);
 
 /// <summary>
 /// One question through the RAG pipeline: everything needed to judge a failure later without
@@ -34,4 +35,5 @@ public record TraceRecord(
     string? Answer,
     string? Error,
     long RetrievalMs,
-    long GenerationMs);
+    long GenerationMs
+);

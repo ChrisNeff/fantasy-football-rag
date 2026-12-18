@@ -13,7 +13,11 @@ public class HybridRetriever
     private readonly EmbeddingClient _embeddingClient;
     private readonly ILogger _logger;
 
-    public HybridRetriever(SearchClient searchClient, EmbeddingClient embeddingClient, ILogger logger)
+    public HybridRetriever(
+        SearchClient searchClient,
+        EmbeddingClient embeddingClient,
+        ILogger logger
+    )
     {
         _searchClient = searchClient;
         _embeddingClient = embeddingClient;
@@ -28,13 +32,19 @@ public class HybridRetriever
         string question,
         string mode = "hybrid",
         int topK = 3,
-        string? filter = null)
+        string? filter = null
+    )
     {
         _logger.LogDebug("Generating embedding for question ({Chars} chars)", question.Length);
         var embedding = await _embeddingClient.GenerateEmbeddingAsync(question);
         var queryVector = embedding.Value.ToFloats();
 
-        var options = new SearchOptions { Size = topK, Filter = filter, IncludeTotalCount = true };
+        var options = new SearchOptions
+        {
+            Size = topK,
+            Filter = filter,
+            IncludeTotalCount = true,
+        };
         options.Select.Add("Id");
         options.Select.Add("Content");
         options.Select.Add("SourceType");
@@ -55,8 +65,8 @@ public class HybridRetriever
                     {
                         KNearestNeighborsCount = 10,
                         Fields = { "ContentVector" },
-                    }
-                }
+                    },
+                },
             };
         }
         if (mode is "keyword" or "hybrid")
@@ -64,22 +74,29 @@ public class HybridRetriever
             searchText = question;
         }
 
-        _logger.LogDebug("Executing {Mode} search (topK={TopK}, filter={Filter})", mode, topK, filter ?? "none");
+        _logger.LogDebug(
+            "Executing {Mode} search (topK={TopK}, filter={Filter})",
+            mode,
+            topK,
+            filter ?? "none"
+        );
         var searchResults = await _searchClient.SearchAsync<ChunkDocument>(searchText, options);
 
         var results = new List<ChunkResult>();
         await foreach (var result in searchResults.Value.GetResultsAsync())
         {
-            results.Add(new ChunkResult(
-                result.Document.Content,
-                result.Document.Player,
-                result.Document.Team,
-                result.Document.Week,
-                result.Document.SourceType,
-                result.Document.Id,
-                result.Document.Section,
-                result.Score
-            ));
+            results.Add(
+                new ChunkResult(
+                    result.Document.Content,
+                    result.Document.Player,
+                    result.Document.Team,
+                    result.Document.Week,
+                    result.Document.SourceType,
+                    result.Document.Id,
+                    result.Document.Section,
+                    result.Score
+                )
+            );
         }
 
         _logger.LogDebug("Retrieved {Count} chunks", results.Count);

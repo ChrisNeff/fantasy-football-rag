@@ -27,7 +27,7 @@ Every stat, fact, or player detail must map to a SRC-id. If it doesn't, it doesn
         {
             var c = chunks[i];
             sb.Append($"SRC-{i + 1} | ");
-            
+
             // Add metadata when available
             if (!string.IsNullOrEmpty(c.Player))
                 sb.Append($"{c.Player} · ");
@@ -36,7 +36,7 @@ Every stat, fact, or player detail must map to a SRC-id. If it doesn't, it doesn
             if (c.Week.HasValue)
                 sb.Append($"Week {c.Week} · ");
             sb.AppendLine(c.SourceType);
-            
+
             sb.AppendLine(c.Content);
             sb.AppendLine();
         }

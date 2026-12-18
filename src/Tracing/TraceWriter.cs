@@ -33,7 +33,10 @@ public sealed class TraceWriter : IDisposable
         SessionId = startedAt.ToString("yyyyMMdd-HHmmss");
         Directory.CreateDirectory(directory);
         Path = System.IO.Path.Combine(directory, $"trace-{SessionId}.jsonl");
-        _writer = new StreamWriter(Path, append: false, new UTF8Encoding(false)) { AutoFlush = true };
+        _writer = new StreamWriter(Path, append: false, new UTF8Encoding(false))
+        {
+            AutoFlush = true,
+        };
     }
 
     public void Write(TraceRecord record) =>
@@ -41,8 +44,22 @@ public sealed class TraceWriter : IDisposable
 
     /// <summary>Maps retrieval output to trace chunks, numbering ranks from 1 to match SRC-n.</summary>
     public static List<TraceChunk> ToTraceChunks(IReadOnlyList<ChunkResult> chunks) =>
-        chunks.Select((c, i) => new TraceChunk(
-            i + 1, c.Id, c.Score, c.SourceType, c.Player, c.Team, c.Week, c.Section, c.Content)).ToList();
+        chunks
+            .Select(
+                (c, i) =>
+                    new TraceChunk(
+                        i + 1,
+                        c.Id,
+                        c.Score,
+                        c.SourceType,
+                        c.Player,
+                        c.Team,
+                        c.Week,
+                        c.Section,
+                        c.Content
+                    )
+            )
+            .ToList();
 
     /// <summary>Short stable fingerprint so a prompt change shows up in the traces.</summary>
     public static string Hash(string text) =>
