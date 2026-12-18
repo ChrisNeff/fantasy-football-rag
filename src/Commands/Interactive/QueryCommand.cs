@@ -15,8 +15,12 @@ namespace FantasyFootballRag.Commands.Interactive;
 /// </summary>
 public class QueryCommand
 {
-    private static readonly HashSet<string> ValidModes =
-        new(StringComparer.OrdinalIgnoreCase) { "keyword", "vector", "hybrid" };
+    private static readonly HashSet<string> ValidModes = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "keyword",
+        "vector",
+        "hybrid",
+    };
 
     private readonly IConfiguration _config;
     private readonly ILogger<QueryCommand> _logger;
@@ -36,12 +40,16 @@ public class QueryCommand
     public async Task ExecuteAsync(string question, string mode, string? filter)
     {
         if (!ValidModes.Contains(mode))
-            throw new ArgumentException($"Invalid mode '{mode}'. Valid options: keyword, vector, hybrid.");
+            throw new ArgumentException(
+                $"Invalid mode '{mode}'. Valid options: keyword, vector, hybrid."
+            );
 
         string foundryEndpoint = _config["Foundry:Endpoint"]
             ?? throw new InvalidOperationException("Set Foundry:Endpoint in appsettings.json.");
         string embeddingDeployment = _config["Foundry:EmbeddingDeployment"]
-            ?? throw new InvalidOperationException("Set Foundry:EmbeddingDeployment in appsettings.json.");
+            ?? throw new InvalidOperationException(
+                "Set Foundry:EmbeddingDeployment in appsettings.json."
+            );
         string searchEndpoint = _config["Search:Endpoint"]
             ?? throw new InvalidOperationException("Set Search:Endpoint in appsettings.json.");
         string indexName = _config["Search:IndexName"]

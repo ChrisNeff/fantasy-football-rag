@@ -12,7 +12,8 @@ public record Chunk(
     string? Player,
     string? Team,
     int? Week,
-    string? Section)
+    string? Section
+)
 {
     // Azure Search keys must be URL-safe (letters/digits/_/-/= only). Deriving the id
     // from the file + a stable label makes re-running `ingest` idempotent: the same

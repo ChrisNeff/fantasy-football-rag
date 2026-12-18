@@ -11,4 +11,5 @@ public record ChunkResult(
     string SourceType,
     string? Id = null,
     string? Section = null,
-    double? Score = null);
+    double? Score = null
+);

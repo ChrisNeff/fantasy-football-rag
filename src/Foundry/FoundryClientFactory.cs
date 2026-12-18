@@ -15,15 +15,23 @@ public static class FoundryClientFactory
     public static bool IsStub(IConfiguration config) =>
         string.Equals(config["Foundry:Mode"], "Stub", StringComparison.OrdinalIgnoreCase);
 
-    public static AzureOpenAIClient Create(IConfiguration config, string endpoint, TokenCredential liveCredential)
+    public static AzureOpenAIClient Create(
+        IConfiguration config,
+        string endpoint,
+        TokenCredential liveCredential
+    )
     {
         if (!IsStub(config))
             return new AzureOpenAIClient(new Uri(endpoint), liveCredential);
 
-        var stub = StubFoundryConfig.Load(config["Foundry:StubFile"] ?? StubFoundryConfig.DefaultPath);
+        var stub = StubFoundryConfig.Load(
+            config["Foundry:StubFile"] ?? StubFoundryConfig.DefaultPath
+        );
         var options = new AzureOpenAIClientOptions
         {
-            Transport = new HttpClientPipelineTransport(new HttpClient(new StubFoundryHandler(stub))),
+            Transport = new HttpClientPipelineTransport(
+                new HttpClient(new StubFoundryHandler(stub))
+            ),
             // A stubbed 429/500 should surface at once, not sit through SDK retry back-off
             RetryPolicy = new ClientRetryPolicy(maxRetries: 0),
         };
@@ -34,8 +42,19 @@ public static class FoundryClientFactory
     private sealed class StubCredential : TokenCredential
     {
         // Fixed far-future expiry: the stub never needs a refresh, and this avoids reading the clock
-        private static readonly AccessToken Token = new("stub-token", new DateTimeOffset(2099, 12, 31, 0, 0, 0, TimeSpan.Zero));
-        public override AccessToken GetToken(TokenRequestContext requestContext, CancellationToken cancellationToken) => Token;
-        public override ValueTask<AccessToken> GetTokenAsync(TokenRequestContext requestContext, CancellationToken cancellationToken) => new(Token);
+        private static readonly AccessToken Token = new(
+            "stub-token",
+            new DateTimeOffset(2099, 12, 31, 0, 0, 0, TimeSpan.Zero)
+        );
+
+        public override AccessToken GetToken(
+            TokenRequestContext requestContext,
+            CancellationToken cancellationToken
+        ) => Token;
+
+        public override ValueTask<AccessToken> GetTokenAsync(
+            TokenRequestContext requestContext,
+            CancellationToken cancellationToken
+        ) => new(Token);
     }
 }

@@ -45,14 +45,20 @@ public class ModelCheckCommand
         {
             completion = await chat.CompleteChatAsync(
                 new UserChatMessage(
-                    "In two sentences: is a high-target possession WR or a low-target deep " +
-                    "threat generally the safer fantasy WR1 in PPR? Explain the PPR angle."));
+                    "In two sentences: is a high-target possession WR or a low-target deep "
+                        + "threat generally the safer fantasy WR1 in PPR? Explain the PPR angle."
+                )
+            );
         }
         catch (RequestFailedException ex)
         {
-            AnsiConsole.MarkupLine($"[red]✗ Model check failed (HTTP {ex.Status}):[/] {ex.Message}");
+            AnsiConsole.MarkupLine(
+                $"[red]✗ Model check failed (HTTP {ex.Status}):[/] {ex.Message}"
+            );
             if (ex.Status == 401 || ex.Status == 403)
-                AnsiConsole.MarkupLine("[yellow]Hint:[/] Run [grey]az login[/] and check you have the Cognitive Services OpenAI User role.");
+                AnsiConsole.MarkupLine(
+                    "[yellow]Hint:[/] Run [grey]az login[/] and check you have the Cognitive Services OpenAI User role."
+                );
             return;
         }
 
@@ -61,7 +67,8 @@ public class ModelCheckCommand
         AnsiConsole.WriteLine(completion.Content[0].Text);
         AnsiConsole.WriteLine();
         AnsiConsole.MarkupLine(
-            "[grey]Note: this answer is ungrounded — general knowledge, not your corpus. " +
-            "Closing that gap is what RAG (W2–W4) is for.[/]");
+            "[grey]Note: this answer is ungrounded — general knowledge, not your corpus. "
+                + "Closing that gap is what RAG (W2–W4) is for.[/]"
+        );
     }
 }

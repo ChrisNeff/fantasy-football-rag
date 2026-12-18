@@ -19,7 +19,19 @@ public class StatsChunker
         }
 
         string[] headers = lines[0].Split(',');
-        var byPlayer = new Dictionary<string, (string Team, int Targets, int Receptions, int RecYards, int RecTd, double Ppr, int Games)>();
+        var byPlayer =
+            new Dictionary<
+                string,
+                (
+                    string Team,
+                    int Targets,
+                    int Receptions,
+                    int RecYards,
+                    int RecTd,
+                    double Ppr,
+                    int Games
+                )
+            >();
 
         for (int rowIndex = 1; rowIndex < lines.Length; rowIndex++)
         {
@@ -43,8 +55,17 @@ public class StatsChunker
             int recTd = int.Parse(row.GetValueOrDefault("rec_td", "0"));
             double ppr = double.Parse(row.GetValueOrDefault("ppr_points", "0"));
 
-            (string Team, int Targets, int Receptions, int RecYards, int RecTd, double Ppr, int Games) totals =
-                byPlayer.TryGetValue(player, out var existing) ? existing : (team, 0, 0, 0, 0, 0.0, 0);
+            (
+                string Team,
+                int Targets,
+                int Receptions,
+                int RecYards,
+                int RecTd,
+                double Ppr,
+                int Games
+            ) totals = byPlayer.TryGetValue(player, out var existing)
+                ? existing
+                : (team, 0, 0, 0, 0, 0.0, 0);
             byPlayer[player] = (
                 team,
                 totals.Targets + targets,
@@ -52,14 +73,15 @@ public class StatsChunker
                 totals.RecYards + recYards,
                 totals.RecTd + recTd,
                 totals.Ppr + ppr,
-                totals.Games + 1);
+                totals.Games + 1
+            );
         }
 
         foreach ((string player, var t) in byPlayer)
         {
             string content =
-                $"{player} ({t.Team}) — season totals: {t.Targets} targets, {t.Receptions} receptions, " +
-                $"{t.RecYards} rec yards, {t.RecTd} rec TD, {t.Ppr:0.0} PPR points across {t.Games} games.";
+                $"{player} ({t.Team}) — season totals: {t.Targets} targets, {t.Receptions} receptions, "
+                + $"{t.RecYards} rec yards, {t.RecTd} rec TD, {t.Ppr:0.0} PPR points across {t.Games} games.";
 
             string playerSlug = Regex.Replace(player, "[^A-Za-z0-9_-]", "_");
 
@@ -71,7 +93,8 @@ public class StatsChunker
                 Player: player,
                 Team: t.Team,
                 Week: null,
-                Section: $"{player} — Season Totals");
+                Section: $"{player} — Season Totals"
+            );
         }
     }
 
@@ -104,8 +127,8 @@ public class StatsChunker
             string pprPoints = row.GetValueOrDefault("ppr_points", "0");
 
             string content =
-                $"{player} ({team}), Week {week}: {targets} targets, {receptions} receptions, " +
-                $"{recYards} rec yards, {recTd} rec TD, {pprPoints} PPR points.";
+                $"{player} ({team}), Week {week}: {targets} targets, {receptions} receptions, "
+                + $"{recYards} rec yards, {recTd} rec TD, {pprPoints} PPR points.";
 
             yield return new Chunk(
                 Id: Chunk.BuildDocId("stats", relativePath, $"row{rowIndex}"),
@@ -115,7 +138,8 @@ public class StatsChunker
                 Player: player,
                 Team: team,
                 Week: week,
-                Section: $"{player} — Week {week}");
+                Section: $"{player} — Week {week}"
+            );
         }
     }
 }

@@ -33,32 +33,38 @@ public class SearchIndexer
     // corpus overwrites existing documents instead of duplicating them.
     // onBatchComplete: called after each embed batch with the batch size, for progress reporting.
     public async Task<int> EmbedAndUploadAsync(
-        SearchClient searchClient, EmbeddingClient embeddingClient, IReadOnlyList<Chunk> chunks,
-        Action<int>? onBatchComplete = null)
+        SearchClient searchClient,
+        EmbeddingClient embeddingClient,
+        IReadOnlyList<Chunk> chunks,
+        Action<int>? onBatchComplete = null
+    )
     {
         var documents = new List<ChunkDocument>(chunks.Count);
 
         for (int offset = 0; offset < chunks.Count; offset += EmbedBatchSize)
         {
             List<Chunk> batch = chunks.Skip(offset).Take(EmbedBatchSize).ToList();
-            OpenAIEmbeddingCollection embeddings =
-                await embeddingClient.GenerateEmbeddingsAsync(batch.Select(c => c.Content));
+            OpenAIEmbeddingCollection embeddings = await embeddingClient.GenerateEmbeddingsAsync(
+                batch.Select(c => c.Content)
+            );
 
             for (int i = 0; i < batch.Count; i++)
             {
                 Chunk chunk = batch[i];
-                documents.Add(new ChunkDocument
-                {
-                    Id = chunk.Id,
-                    Content = chunk.Content,
-                    ContentVector = embeddings[i].ToFloats().ToArray(),
-                    SourceType = chunk.SourceType,
-                    SourceFile = chunk.SourceFile,
-                    Player = chunk.Player,
-                    Team = chunk.Team,
-                    Week = chunk.Week,
-                    Section = chunk.Section,
-                });
+                documents.Add(
+                    new ChunkDocument
+                    {
+                        Id = chunk.Id,
+                        Content = chunk.Content,
+                        ContentVector = embeddings[i].ToFloats().ToArray(),
+                        SourceType = chunk.SourceType,
+                        SourceFile = chunk.SourceFile,
+                        Player = chunk.Player,
+                        Team = chunk.Team,
+                        Week = chunk.Week,
+                        Section = chunk.Section,
+                    }
+                );
             }
 
             onBatchComplete?.Invoke(batch.Count);

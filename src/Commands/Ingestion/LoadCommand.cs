@@ -45,8 +45,9 @@ public class LoadCommand
         AnsiConsole.Write(table);
 
         AnsiConsole.MarkupLine(
-            $"[green]✓ Parsed {articles.Length + statFiles.Length} corpus files " +
-            $"({articleSections + statRows} records).[/]");
+            $"[green]✓ Parsed {articles.Length + statFiles.Length} corpus files "
+                + $"({articleSections + statRows} records).[/]"
+        );
     }
 
     /// <summary>
@@ -60,9 +61,11 @@ public class LoadCommand
         string statsDir = Path.Combine(root, "stats");
 
         string[] articles = Directory.Exists(articlesDir)
-            ? Directory.GetFiles(articlesDir, "*.md") : Array.Empty<string>();
+            ? Directory.GetFiles(articlesDir, "*.md")
+            : Array.Empty<string>();
         string[] statFiles = Directory.Exists(statsDir)
-            ? Directory.GetFiles(statsDir, "*.csv") : Array.Empty<string>();
+            ? Directory.GetFiles(statsDir, "*.csv")
+            : Array.Empty<string>();
 
         return (articles, statFiles);
     }

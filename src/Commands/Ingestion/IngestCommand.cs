@@ -36,14 +36,18 @@ public class IngestCommand
         if (!Directory.Exists(root))
         {
             AnsiConsole.MarkupLine($"[red]✗ Corpus directory not found:[/] {root}");
-            AnsiConsole.MarkupLine($"[yellow]Hint:[/] Run from the repo root, or pass the path explicitly: [grey]just ingest data/corpus[/]");
+            AnsiConsole.MarkupLine(
+                $"[yellow]Hint:[/] Run from the repo root, or pass the path explicitly: [grey]just ingest data/corpus[/]"
+            );
             return;
         }
 
         string foundryEndpoint = _config["Foundry:Endpoint"]
             ?? throw new InvalidOperationException("Set Foundry:Endpoint in appsettings.json.");
         string embeddingDeployment = _config["Foundry:EmbeddingDeployment"]
-            ?? throw new InvalidOperationException("Set Foundry:EmbeddingDeployment in appsettings.json.");
+            ?? throw new InvalidOperationException(
+                "Set Foundry:EmbeddingDeployment in appsettings.json."
+            );
         string searchEndpoint = _config["Search:Endpoint"]
             ?? throw new InvalidOperationException("Set Search:Endpoint in appsettings.json.");
         string indexName = _config["Search:IndexName"]
@@ -66,7 +70,12 @@ public class IngestCommand
         var chunks = new List<Chunk>();
 
         foreach (string articlePath in articles)
-            chunks.AddRange(articleChunker.ChunkMarkdown(articlePath, $"articles/{Path.GetFileName(articlePath)}"));
+            chunks.AddRange(
+                articleChunker.ChunkMarkdown(
+                    articlePath,
+                    $"articles/{Path.GetFileName(articlePath)}"
+                )
+            );
         foreach (string statPath in statFiles)
         {
             string relativePath = $"stats/{Path.GetFileName(statPath)}";
@@ -82,7 +91,9 @@ public class IngestCommand
         }
         catch (RequestFailedException ex)
         {
-            AnsiConsole.MarkupLine($"[red]✗ Index setup failed (HTTP {ex.Status}):[/] {ex.Message}");
+            AnsiConsole.MarkupLine(
+                $"[red]✗ Index setup failed (HTTP {ex.Status}):[/] {ex.Message}"
+            );
             return;
         }
 
@@ -90,28 +101,39 @@ public class IngestCommand
         int uploaded = 0;
         try
         {
-            await AnsiConsole.Progress()
+            await AnsiConsole
+                .Progress()
                 .AutoClear(false)
-                .Columns(new ProgressColumn[]
-                {
-                    new TaskDescriptionColumn(),
-                    new ProgressBarColumn(),
-                    new PercentageColumn(),
-                    new SpinnerColumn(),
-                })
+                .Columns(
+                    new ProgressColumn[]
+                    {
+                        new TaskDescriptionColumn(),
+                        new ProgressBarColumn(),
+                        new PercentageColumn(),
+                        new SpinnerColumn(),
+                    }
+                )
                 .StartAsync(async ctx =>
                 {
-                    var task = ctx.AddTask("[green]Embedding + indexing chunks[/]", maxValue: chunks.Count);
+                    var task = ctx.AddTask(
+                        "[green]Embedding + indexing chunks[/]",
+                        maxValue: chunks.Count
+                    );
                     uploaded = await searchIndexer.EmbedAndUploadAsync(
-                        searchClient, embeddingClient, chunks,
-                        onBatchComplete: count => task.Increment(count));
+                        searchClient,
+                        embeddingClient,
+                        chunks,
+                        onBatchComplete: count => task.Increment(count)
+                    );
                 });
         }
         catch (RequestFailedException ex)
         {
             _logger.LogError(ex, "Embed/upload failed after {Uploaded} chunks", uploaded);
             AnsiConsole.MarkupLine($"[red]✗ Ingest failed (HTTP {ex.Status}):[/] {ex.Message}");
-            AnsiConsole.MarkupLine($"[yellow]Note:[/] {uploaded} chunks may have been indexed before the failure. Re-running ingest is safe — upsert-by-id is idempotent.");
+            AnsiConsole.MarkupLine(
+                $"[yellow]Note:[/] {uploaded} chunks may have been indexed before the failure. Re-running ingest is safe — upsert-by-id is idempotent."
+            );
             return;
         }
 
@@ -125,11 +147,21 @@ public class IngestCommand
         table.AddColumn(new TableColumn("Files").RightAligned());
         table.AddColumn(new TableColumn("Chunks").RightAligned());
         table.AddRow("Articles (.md)", articles.Length.ToString(), articleChunks.ToString());
-        table.AddRow("Player stats — weekly (.csv)", statFiles.Length.ToString(), statChunks.ToString());
-        table.AddRow("Player stats — season rollup (.csv)", statFiles.Length.ToString(), statSeasonChunks.ToString());
+        table.AddRow(
+            "Player stats — weekly (.csv)",
+            statFiles.Length.ToString(),
+            statChunks.ToString()
+        );
+        table.AddRow(
+            "Player stats — season rollup (.csv)",
+            statFiles.Length.ToString(),
+            statSeasonChunks.ToString()
+        );
         AnsiConsole.Write(table);
 
-        AnsiConsole.MarkupLine($"[green]✓ Embedded + indexed {uploaded} chunks into '{indexName}'.[/]");
+        AnsiConsole.MarkupLine(
+            $"[green]✓ Embedded + indexed {uploaded} chunks into '{indexName}'.[/]"
+        );
     }
 
     private (string[] Articles, string[] Stats) ScanCorpus(string root)
@@ -138,9 +170,11 @@ public class IngestCommand
         string statsDir = Path.Combine(root, "stats");
 
         string[] articles = Directory.Exists(articlesDir)
-            ? Directory.GetFiles(articlesDir, "*.md") : Array.Empty<string>();
+            ? Directory.GetFiles(articlesDir, "*.md")
+            : Array.Empty<string>();
         string[] statFiles = Directory.Exists(statsDir)
-            ? Directory.GetFiles(statsDir, "*.csv") : Array.Empty<string>();
+            ? Directory.GetFiles(statsDir, "*.csv")
+            : Array.Empty<string>();
 
         return (articles, statFiles);
     }
