@@ -26,16 +26,19 @@ public class ChatCommand
     private readonly IConfiguration _config;
     private readonly ILogger<ChatCommand> _logger;
     private readonly TimeProvider _time;
+    private readonly IRetriever? _retriever;
 
     public ChatCommand(
         IConfiguration config,
         ILoggerFactory loggerFactory,
-        TimeProvider? timeProvider = null
+        TimeProvider? timeProvider = null,
+        IRetriever? retriever = null
     )
     {
         _config = config;
         _logger = loggerFactory.CreateLogger<ChatCommand>();
         _time = timeProvider ?? TimeProvider.System;
+        _retriever = retriever;
     }
 
     public async Task ExecuteAsync()
@@ -58,10 +61,15 @@ public class ChatCommand
         var credential = new DefaultAzureCredential();
         var openAiClient = FoundryClientFactory.Create(_config, foundryEndpoint, credential);
         var chatClient = openAiClient.GetChatClient(chatDeployment);
-        var embeddingClient = openAiClient.GetEmbeddingClient(embeddingDeployment);
-        var indexClient = new SearchIndexClient(new Uri(searchEndpoint), credential);
-        var searchClient = indexClient.GetSearchClient(indexName);
-        var retriever = new HybridRetriever(searchClient, embeddingClient, _logger);
+        // An injected retriever (tests) replaces the Azure AI Search one
+        IRetriever retriever = _retriever
+            ?? new HybridRetriever(
+                new SearchIndexClient(new Uri(searchEndpoint), credential).GetSearchClient(
+                    indexName
+                ),
+                openAiClient.GetEmbeddingClient(embeddingDeployment),
+                _logger
+            );
 
         var history = new ChatHistory();
         history.AddSystemMessage(ContextFormatter.SystemPrompt);
