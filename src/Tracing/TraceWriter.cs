@@ -28,9 +28,9 @@ public sealed class TraceWriter : IDisposable
     public string SessionId { get; }
     public string Path { get; }
 
-    public TraceWriter(string directory)
+    public TraceWriter(string directory, DateTimeOffset startedAt)
     {
-        SessionId = DateTime.Now.ToString("yyyyMMdd-HHmmss");
+        SessionId = startedAt.ToString("yyyyMMdd-HHmmss");
         Directory.CreateDirectory(directory);
         Path = System.IO.Path.Combine(directory, $"trace-{SessionId}.jsonl");
         _writer = new StreamWriter(Path, append: false, new UTF8Encoding(false)) { AutoFlush = true };

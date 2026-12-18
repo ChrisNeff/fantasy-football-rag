@@ -33,7 +33,8 @@ public static class FoundryClientFactory
     /// <summary>Satisfies the SDK's bearer-token policy without touching Entra ID.</summary>
     private sealed class StubCredential : TokenCredential
     {
-        private static readonly AccessToken Token = new("stub-token", DateTimeOffset.UtcNow.AddHours(1));
+        // Fixed far-future expiry: the stub never needs a refresh, and this avoids reading the clock
+        private static readonly AccessToken Token = new("stub-token", new DateTimeOffset(2099, 12, 31, 0, 0, 0, TimeSpan.Zero));
         public override AccessToken GetToken(TokenRequestContext requestContext, CancellationToken cancellationToken) => Token;
         public override ValueTask<AccessToken> GetTokenAsync(TokenRequestContext requestContext, CancellationToken cancellationToken) => new(Token);
     }
