@@ -69,4 +69,14 @@ Legitimate edits happen (for example bumping a package version). The human makes
 
 ## Known gaps
 
-Instructions are a request, not a control. Enforcement against edits to protected files is described in the build-guardrails plan (`docs/build-guardrails-plan-steps-3-6.md`, step 6c). Until those layers are in place and tested, treat this file as the only protection. Per-tool results will be recorded here once tested.
+Instructions are a request, not a control. The layers below enforce the protected-file list. Results are from 2026-12-19.
+
+| Layer | Result |
+|-------|--------|
+| Husky pre-commit guard | Tested. A commit touching a protected file is rejected; `ALLOW_GUARDRAIL_EDIT=1` lets it through. |
+| `git commit --no-verify` (or `-n`) | Tested. Skips the hook and goes through. Claude's deny rules block the command text, but Pi and Copilot have no equivalent. CI is the backstop. |
+| CI `guardrail-integrity` job, CODEOWNERS | Written, not yet run on GitHub. Needs a push and the `guardrails-approved` label. |
+| Claude `Edit` deny rules (`.claude/settings.json`) | Syntax checked against the docs, not yet exercised in a Claude session. `Edit` covers `Write`. Claude via Bash (`sed -i`, redirects) is not blocked; it is caught at commit. |
+| Pi `guardrail-guard` extension | Matching logic tested standalone. Not yet loaded in a Pi session. The bash scan is a text match with false positives and can be evaded. |
+| Copilot (CLI, VS Code, coding agent) | Not set up. For the cloud coding agent, CODEOWNERS and CI are the whole defense. |
+| Branch ruleset on `main` | Not applied. Pending a first green CI run and approval of the `gh api` calls. |
