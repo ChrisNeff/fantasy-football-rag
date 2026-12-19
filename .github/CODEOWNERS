@@ -1,0 +1,15 @@
+# Guardrail files need a review from the owner (see AGENTS.md, Protected files).
+# With "Require review from Code Owners" on in the main ruleset, a change here cannot merge without it.
+/BannedSymbols.txt @ChrisNeff
+/Directory.Build.props @ChrisNeff
+/Directory.Packages.props @ChrisNeff
+/.editorconfig @ChrisNeff
+/.csharpierrc.yaml @ChrisNeff
+/.csharpierignore @ChrisNeff
+/.gitattributes @ChrisNeff
+/global.json @ChrisNeff
+/.config/dotnet-tools.json @ChrisNeff
+/.husky/ @ChrisNeff
+/.github/ @ChrisNeff
+/.claude/settings.json @ChrisNeff
+/.pi/extensions/ @ChrisNeff
