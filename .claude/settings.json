@@ -1,0 +1,24 @@
+{
+  "permissions": {
+    "deny": [
+      "Edit(/BannedSymbols.txt)",
+      "Edit(/Directory.Build.props)",
+      "Edit(/Directory.Packages.props)",
+      "Edit(/.editorconfig)",
+      "Edit(/.csharpierrc.yaml)",
+      "Edit(/.csharpierignore)",
+      "Edit(/.gitattributes)",
+      "Edit(/global.json)",
+      "Edit(/.config/dotnet-tools.json)",
+      "Edit(/.husky/**)",
+      "Edit(/.github/**)",
+      "Edit(/.claude/settings.json)",
+      "Edit(/.pi/extensions/**)",
+      "Bash(git commit --no-verify*)",
+      "Bash(git commit * --no-verify*)",
+      "Bash(git commit -n *)",
+      "Bash(git push --force*)",
+      "Bash(git push -f *)"
+    ]
+  }
+}
