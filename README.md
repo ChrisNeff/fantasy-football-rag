@@ -151,6 +151,17 @@ and put it on your `PATH`.
 - [x] **W5** Evaluation — 20-question test set: accuracy 75% (target met), retrieval recall 70% (target ≥80% not yet met) — see `docs/w5-eval-results.md`
 - [ ] **W6** Polish — architecture.md + README updated; diagram, blog post, and making the repo public are still open
 
+## Contributing
+
+After cloning, run these once per clone (including a second machine):
+
+```bash
+dotnet tool restore     # CSharpier and Husky.Net
+dotnet husky install    # pre-commit hook that formats staged files
+```
+
+Then `just format` to format, `just test` to run the tests (no network or Azure login needed), and `just build` to build. The build treats warnings as errors. See `AGENTS.md` for the guardrails and the list of protected files, and `CHANGELOG.md` for what changed.
+
 ## Notes
 
 - The Foundry resource is named `ff-foundry-cneff` / project `ff-rag`. A single Foundry
