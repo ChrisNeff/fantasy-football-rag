@@ -4,6 +4,8 @@ on:
   push:
     branches: [main]
   pull_request:
+    # labeled/unlabeled so adding guardrails-approved re-runs the guardrail-integrity check
+    types: [opened, synchronize, reopened, labeled, unlabeled]
 
 permissions:
   contents: read
@@ -13,6 +15,39 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  guardrail-integrity:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Fail if guardrail files changed without the guardrails-approved label
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE_REF: ${{ github.base_ref }}
+          LABELS: ${{ toJSON(github.event.pull_request.labels.*.name) }}
+        run: |
+          if [ "$EVENT" != "pull_request" ]; then
+            echo "Not a pull request; nothing to check."
+            exit 0
+          fi
+          protected='^(BannedSymbols\.txt|Directory\.Build\.props|Directory\.Packages\.props|\.editorconfig|\.csharpierrc\.yaml|\.csharpierignore|\.gitattributes|global\.json|\.config/dotnet-tools\.json|\.husky/|\.github/|\.claude/settings\.json|\.pi/extensions/)'
+          changed=$(git diff --name-only "origin/${BASE_REF}...HEAD" | grep -E "$protected" || true)
+          if [ -z "$changed" ]; then
+            echo "No guardrail files changed."
+            exit 0
+          fi
+          echo "Guardrail files changed:"
+          echo "$changed"
+          if echo "$LABELS" | grep -q '"guardrails-approved"'; then
+            echo "Label guardrails-approved is present."
+            exit 0
+          fi
+          echo "::error::Guardrail files changed without the guardrails-approved label."
+          exit 1
+
   build-test:
     runs-on: ubuntu-latest
     timeout-minutes: 15
