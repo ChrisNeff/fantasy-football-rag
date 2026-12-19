@@ -52,3 +52,7 @@ format:
 # fail if any file needs formatting (what CI runs)
 format-check:
     dotnet csharpier check .
+
+# run the tests (no network, no Azure login)
+test:
+    dotnet test
