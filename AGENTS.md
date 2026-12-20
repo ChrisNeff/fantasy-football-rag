@@ -75,8 +75,9 @@ Instructions are a request, not a control. The layers below enforce the protecte
 |-------|--------|
 | Husky pre-commit guard | Tested. A commit touching a protected file is rejected; `ALLOW_GUARDRAIL_EDIT=1` lets it through. |
 | `git commit --no-verify` (or `-n`) | Tested. Skips the hook and goes through. Claude's deny rules block the command text, but Pi and Copilot have no equivalent. CI is the backstop. |
-| CI `guardrail-integrity` job, CODEOWNERS | Written, not yet run on GitHub. Needs a push and the `guardrails-approved` label. |
+| CI `guardrail-integrity` job | Tested on PR #1. Failed without the `guardrails-approved` label, passed once the label was added (the `labeled` trigger re-runs it). `build-test` passes on Ubuntu. |
+| CODEOWNERS | Active through the ruleset. PR #1 shows `REVIEW_REQUIRED`. Not yet tested by a merge. |
 | Claude `Edit` deny rules (`.claude/settings.json`) | Syntax checked against the docs, not yet exercised in a Claude session. `Edit` covers `Write`. Claude via Bash (`sed -i`, redirects) is not blocked; it is caught at commit. |
 | Pi `guardrail-guard` extension | Matching logic tested standalone. Not yet loaded in a Pi session. The bash scan is a text match with false positives and can be evaded. |
 | Copilot (CLI, VS Code, coding agent) | Not set up. For the cloud coding agent, CODEOWNERS and CI are the whole defense. |
-| Branch ruleset on `main` | Not applied. Pending a first green CI run and approval of the `gh api` calls. |
+| Branch ruleset on `main` (`main-guardrails`) | Applied 2026-12-19. Rules listed as active: no deletion, no force push, PR required with Code Owners review, `build-test` and `guardrail-integrity` required. Repository Admin can bypass in pull-request mode only. A direct push and a force push have not been attempted. |
