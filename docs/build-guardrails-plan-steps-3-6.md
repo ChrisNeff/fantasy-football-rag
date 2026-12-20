@@ -66,7 +66,7 @@ Why first: CSharpier, Husky and the test project (steps 4 and 5) all add package
 
 ### Risks
 
-- The first formatting commit touches nearly every file and makes `git blame` noisy. Add its hash to `.git-blame-ignore-revs` in the same step so blame skips it.
+- The first formatting commit touches nearly every file and makes `git blame` noisy. Accepted as is: no `.git-blame-ignore-revs`, because rebase merges rewrite commit hashes and would leave the list stale.
 - `dotnet husky install` sets `core.hooksPath` per clone. Each new clone, including the Windows machine, needs `dotnet tool restore` and `dotnet husky install` once. Document it in `AGENTS.md` (step 6) and the README.
 - CSharpier may rewrite the BOM on `.csproj` files. If so, accept its output and keep the BOM-less form.
 
