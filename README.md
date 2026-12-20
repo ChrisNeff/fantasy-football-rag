@@ -162,6 +162,19 @@ dotnet husky install    # pre-commit hook that formats staged files
 
 Then `just format` to format, `just test` to run the tests (no network or Azure login needed), and `just build` to build. The build treats warnings as errors. See `AGENTS.md` for the guardrails and the list of protected files, and `CHANGELOG.md` for what changed.
 
+### Changing a guardrail file
+
+A pre-commit task rejects any commit that stages a protected file (`BannedSymbols.txt`, `Directory.*.props`, `.editorconfig`, `.husky/**`, `.github/**` and the rest of the list in `AGENTS.md`). To make an intentional change, set `ALLOW_GUARDRAIL_EDIT=1` for that one commit only:
+
+```bash
+ALLOW_GUARDRAIL_EDIT=1 git commit -m "chore: ..."
+```
+
+- Do not export it for the whole shell. Ordinary commits should run without it.
+- It is a speed bump, not an approval. The PR still needs the `guardrails-approved` label and a Code Owners review.
+- Agents must not set it themselves. They stop and ask first.
+- `git commit --no-verify` skips the hook. CI (`guardrail-integrity`) is the backstop.
+
 ## Notes
 
 - The Foundry resource is named `ff-foundry-cneff` / project `ff-rag`. A single Foundry
