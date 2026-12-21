@@ -1,6 +1,6 @@
 # Build guardrails plan (steps 3 to 6)
 
-**Status:** drafted 2026-12-18, decisions made the same day (see the end), nothing started. Follows `docs/build-guardrails-plan.md` (steps 1 and 2, done on `chore/build-guardrails`).
+**Status:** complete 2026-12-20, merged to `main` via PRs #1 to #3. Drafted 2026-12-18, decisions made the same day (see the end). Follows `docs/build-guardrails-plan.md` (steps 1 and 2, done on `chore/build-guardrails`). Deviations: Copilot setup deferred, `.git-blame-ignore-revs` dropped (rebase merges rewrite hashes), `global.json` added for Microsoft.Testing.Platform. Post-plan verification checks are tracked in Todoist.
 **Branching:** merge steps 1 and 2 first (needs the live Foundry check), then cut `chore/build-guardrails-2` from `main`. Stacking on the current branch is fine if the live check is delayed; nothing here depends on Foundry.
 **Reference:** petclinic-dotnet `origin/main`, commits `920d2ad` (central versions), `90af209` (CI), `0f58d41` and `cb78a4a` (CSharpier), `98be3b6` (Husky), plus its `.claude/settings.json` and `AGENTS.md` guardrails section.
 **Working rules (same as steps 1 and 2):** conventional-commit messages, show each diff and message before committing, no AI trailers, one commit per concern, every commit builds.
