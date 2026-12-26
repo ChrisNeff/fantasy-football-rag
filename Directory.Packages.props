@@ -2,14 +2,15 @@
   <PropertyGroup>
     <!-- Versions live here only; PackageReference items carry no Version. -->
     <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
-    <!-- Pins vulnerable transitive packages (the Semantic Kernel advisory that started this). Never remove; raise the pin instead. -->
+    <!-- Pins vulnerable transitive packages (a Semantic Kernel advisory started this). Never remove; raise the pin instead. -->
     <CentralPackageTransitivePinningEnabled>true</CentralPackageTransitivePinningEnabled>
   </PropertyGroup>
 
   <ItemGroup>
-    <!-- Prerelease on purpose: no stable Azure.AI.OpenAI release satisfies patched Semantic Kernel (1.71.0).
-         Revisit when a stable Azure.AI.OpenAI release works with Semantic Kernel 1.71.0 or later. -->
-    <PackageVersion Include="Azure.AI.OpenAI" Version="2.7.0-beta.2" />
+    <!-- Prerelease on purpose: Microsoft Agent Framework needs a newer OpenAI SDK than stable Azure.AI.OpenAI targets.
+         Revisit when a stable Azure.AI.OpenAI release catches up. -->
+    <PackageVersion Include="Azure.AI.OpenAI" Version="2.9.0-beta.1" />
+    <PackageVersion Include="Microsoft.Agents.AI.OpenAI" Version="1.29.0" />
     <PackageVersion Include="Azure.Identity" Version="1.21.0" />
     <PackageVersion Include="Azure.Search.Documents" Version="12.0.0" />
     <PackageVersion Include="Microsoft.CodeAnalysis.BannedApiAnalyzers" Version="5.6.0" />
@@ -21,7 +22,6 @@
     <PackageVersion Include="Microsoft.Extensions.Configuration.Json" Version="10.0.9" />
     <PackageVersion Include="Microsoft.Extensions.Logging" Version="10.0.9" />
     <PackageVersion Include="Microsoft.Extensions.Logging.Console" Version="10.0.9" />
-    <PackageVersion Include="Microsoft.SemanticKernel" Version="1.71.0" />
     <PackageVersion Include="Spectre.Console" Version="0.57.1" />
   </ItemGroup>
 

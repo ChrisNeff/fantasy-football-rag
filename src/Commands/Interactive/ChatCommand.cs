@@ -7,12 +7,14 @@ using Azure.Search.Documents.Indexes;
 using FantasyFootballRag.Foundry;
 using FantasyFootballRag.Retrieval;
 using FantasyFootballRag.Tracing;
+using Microsoft.Agents.AI;
+using Microsoft.Extensions.AI;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
-using Microsoft.SemanticKernel.ChatCompletion;
 using OpenAI.Chat;
 using OpenAI.Embeddings;
 using Spectre.Console;
+using ChatMessage = Microsoft.Extensions.AI.ChatMessage;
 
 namespace FantasyFootballRag.Commands.Interactive;
 
@@ -60,7 +62,9 @@ public class ChatCommand
 
         var credential = new DefaultAzureCredential();
         var openAiClient = FoundryClientFactory.Create(_config, foundryEndpoint, credential);
-        var chatClient = openAiClient.GetChatClient(chatDeployment);
+        AIAgent agent = openAiClient
+            .GetChatClient(chatDeployment)
+            .AsAIAgent(instructions: ContextFormatter.SystemPrompt);
         // An injected retriever (tests) replaces the Azure AI Search one
         IRetriever retriever = _retriever
             ?? new HybridRetriever(
@@ -71,8 +75,7 @@ public class ChatCommand
                 _logger
             );
 
-        var history = new ChatHistory();
-        history.AddSystemMessage(ContextFormatter.SystemPrompt);
+        var history = new List<ChatMessage>();
 
         // Session log — written regardless of interactive vs. batch mode, useful for eval sweeps
         string logDir = Path.Combine(AppContext.BaseDirectory, "logs");
@@ -192,26 +195,15 @@ public class ChatCommand
 
             string userMessage = ContextFormatter.FormatUserMessage(question, chunks);
 
-            // Build message list for this turn
-            var messages = new List<OpenAI.Chat.ChatMessage>
-            {
-                new OpenAI.Chat.SystemChatMessage(ContextFormatter.SystemPrompt),
-            };
-            foreach (var msg in history)
-            {
-                if (msg.Role == AuthorRole.User)
-                    messages.Add(new OpenAI.Chat.UserChatMessage(msg.Content));
-                else if (msg.Role == AuthorRole.Assistant && !string.IsNullOrEmpty(msg.Content))
-                    messages.Add(new OpenAI.Chat.AssistantChatMessage(msg.Content));
-            }
-            messages.Add(new OpenAI.Chat.UserChatMessage(userMessage));
+            // The agent carries the system prompt, so the list holds only the conversation turns
+            List<ChatMessage> messages = [.. history, new(ChatRole.User, userMessage)];
 
             string response;
             var generationClock = Stopwatch.StartNew();
             try
             {
-                var completion = await chatClient.CompleteChatAsync(messages);
-                response = completion.Value.Content[0].Text;
+                AgentResponse completion = await agent.RunAsync(messages);
+                response = completion.Text;
                 generationClock.Stop();
             }
             catch (Exception ex) when (ex is RequestFailedException or ClientResultException)
@@ -245,8 +237,8 @@ public class ChatCommand
                 )
             );
 
-            history.AddUserMessage(userMessage);
-            history.AddAssistantMessage(response);
+            history.Add(new(ChatRole.User, userMessage));
+            history.Add(new(ChatRole.Assistant, response));
 
             AnsiConsole.MarkupLine($"[green]Assistant:[/] {response}");
             AnsiConsole.WriteLine();

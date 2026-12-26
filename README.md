@@ -13,13 +13,13 @@ to do.
 - **Platform:** Microsoft Foundry — keyless auth via `DefaultAzureCredential` (no API keys)
 - **Models:** `gpt-5-mini` (chat) + `text-embedding-3-small` (embeddings), deployed `GlobalStandard`
 - **SDK:** `Azure.AI.OpenAI` 2.x against the Foundry endpoint
-- **Orchestration:** Semantic Kernel — `ChatHistory` for conversation context
+- **Orchestration:** Microsoft Agent Framework (`Microsoft.Agents.AI`) — an `AIAgent` over the chat deployment
 - **Search:** Azure AI Search (hybrid: keyword + vector) — raw SDK for full hybrid-search control
 - **Chunking:** stats = one record per player-week; articles = structural on `##`/`###` headers
 - **Console UI:** [Spectre.Console](https://github.com/spectreconsole/spectre.console)
 
-> **Phase 3 (agents)** targets **Microsoft Agent Framework** (`Microsoft.Agents.AI`), Semantic
-> Kernel's successor — not the legacy SK `Kernel`.
+> The earlier Semantic Kernel version is kept on the
+> [`archive/semantic-kernel`](https://github.com/ChrisNeff/fantasy-football-rag/tree/archive/semantic-kernel) branch.
 
 ## Architecture
 
