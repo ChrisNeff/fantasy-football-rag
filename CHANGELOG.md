@@ -4,6 +4,8 @@ All notable changes to this project are recorded here. Newest first.
 
 ## Unreleased
 
+## 0.10.0 - 2026-12-26
+
 ### Added
 
 - Stub mode for Foundry chat and embedding calls (`Foundry__Mode=Stub`).
