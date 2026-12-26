@@ -15,6 +15,7 @@ All notable changes to this project are recorded here. Newest first.
 
 ### Changed
 
+- The chat loop runs on Microsoft Agent Framework instead of Semantic Kernel. `Azure.AI.OpenAI` moves to 2.9.0-beta.1. The previous version is on the `archive/semantic-kernel` branch.
 - Build guardrails: warnings are errors, `.editorconfig` style rules run in the build, and direct clock reads are banned in favor of an injected `TimeProvider`.
 - Package versions are managed centrally in `Directory.Packages.props`, with transitive pinning.
 - Semantic Kernel bumped to 1.71.0 to fix GHSA-2ww3-72rp-wpp4. `Azure.AI.OpenAI` is pinned to a prerelease (2.7.0-beta.2) because no stable release works with the patched Semantic Kernel.

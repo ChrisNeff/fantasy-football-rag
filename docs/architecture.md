@@ -85,11 +85,11 @@ sequenceDiagram
 | Search | Hybrid (keyword + vector) | Keyword for exact names, vector for semantic intent |
 | Reranking | RRF fusion only, no semantic reranker | Free-tier Azure AI Search has no semantic ranker; RRF fuses the hybrid legs by rank. Standard tier adds a cross-encoder semantic reranker plus captions/answers — documented upgrade path, not yet needed at this corpus size |
 | Top-K | 3–5 chunks | Start at 3, expand to 5 if answers miss context |
-| Orchestration | Semantic Kernel + raw Azure AI Search SDK | SK for the chat pipeline, raw SDK for full hybrid-search control |
+| Orchestration | Microsoft Agent Framework + raw Azure AI Search SDK | Agent Framework (Semantic Kernel's successor) for the chat call, raw SDK for full hybrid-search control. The Semantic Kernel version is on `archive/semantic-kernel` |
 | Platform | Microsoft Foundry, keyless (`DefaultAzureCredential`) | Unified deploys/grounding/evals; needs the Cognitive Services OpenAI User RBAC role |
 | LLM | `gpt-5-mini` (GlobalStandard) | `gpt-4o`/`4.1-mini` are deprecated in `eastus2` — verified Wk1 |
 | UI | Console (MVP) | Fastest path to a working system |
-| Phase 3 target | Microsoft Agent Framework (`Microsoft.Agents.AI`) | Semantic Kernel's successor — not the legacy SK `Kernel` API |
+| Phase 3 target | Agents built on Microsoft Agent Framework | Builds on the same `AIAgent` used by the chat loop |
 | Entity extraction | None — typed fields are hand-promoted, not ML-extracted | See "Typed Entities" below; revisit only if W5 eval shows filtered article retrieval failing |
 
 ## Typed Entities (deliberately absent)
