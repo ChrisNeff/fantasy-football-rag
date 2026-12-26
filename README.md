@@ -131,6 +131,33 @@ Environment variables (`Foundry__Endpoint`, `Foundry__ChatDeployment`, `Search__
 `Search__IndexName`) override it for CI/containers. There are **no API keys** —
 `DefaultAzureCredential` uses your `az login` session locally and managed identity in Azure.
 
+## Tearing down and rebuilding
+
+```bash
+just teardown   # or ./scripts/teardown-azure.sh; asks you to type the resource group name
+```
+
+This deletes the whole `ff-rag-rg` resource group: the Foundry resource, project and model
+deployments, **and the Azure AI Search service with its index**.
+
+Before you tear down, check that you still have the corpus files. `data/corpus/` is
+gitignored, so a clone may hold only the 8-record sample, and the index cannot be rebuilt
+from the sample alone.
+
+To rebuild:
+
+```bash
+just provision
+just provision-search
+just ingest data/corpus   # omit the path to index only the sample corpus
+```
+
+Check `src/appsettings.json` against the new endpoints, then run `just model`.
+
+**Idle cost:** the model deployments are Global Standard, billed per token, and the search
+service is on the Free tier, so an unused setup should cost little or nothing. Check Azure
+Cost Management to confirm.
+
 ## Debugging (Zed)
 
 `.zed/debug.json` defines three launch configs — **Debug: model**, **Debug: load**, and
