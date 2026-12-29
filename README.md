@@ -53,7 +53,7 @@ scripts/
   teardown-azure.sh      # delete the resource group when done
 data/
   sample-corpus/     # tiny committed sample (articles/ + stats/) so `load` runs out of the box
-  corpus/            # full season snapshot — NOT committed (see .gitignore)
+  corpus/            # 2024 season corpus used by the eval (see data/corpus/README.md)
 docs/
   goals.md           # why this project exists, success criteria, milestones, evaluation
   use-cases.md       # what the system needs to do
@@ -140,9 +140,7 @@ just teardown   # or ./scripts/teardown-azure.sh; asks you to type the resource 
 This deletes the whole `ff-rag-rg` resource group: the Foundry resource, project and model
 deployments, **and the Azure AI Search service with its index**.
 
-Before you tear down, check that you still have the corpus files. `data/corpus/` is
-gitignored, so a clone may hold only the 8-record sample, and the index cannot be rebuilt
-from the sample alone.
+The season corpus is committed in `data/corpus/`, so the index can be rebuilt from any clone.
 
 To rebuild:
 

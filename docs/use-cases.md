@@ -13,7 +13,7 @@ Scan a corpus directory (stats CSVs + article markdown), chunk each source per
 Idempotent — re-running against the same corpus updates existing documents rather than
 duplicating them (`MergeOrUpload`, deterministic chunk IDs).
 
-- **Input:** `data/sample-corpus/` by default, or a path to the full season corpus (`data/corpus/`, gitignored)
+- **Input:** `data/sample-corpus/` by default, or a path to the full season corpus (`data/corpus/`)
 - **Output:** a populated, queryable Azure AI Search index
 - **Status:** done (Wk2)
 
