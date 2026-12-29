@@ -1,6 +1,6 @@
 # Data Sources
 
-Candidates for populating `data/corpus/` (the real, gitignored corpus — see
+Candidates for populating `data/corpus/` (the season corpus — see
 `docs/chunking-decisions.md` for how each is chunked). Nothing here is wired into the ingestion
 pipeline yet; this just records what to fetch from and why.
 

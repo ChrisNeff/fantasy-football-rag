@@ -160,7 +160,7 @@ in Azure. **Never introduce API keys/secrets** for Foundry or Azure AI Search.
 ## Data
 
 - `data/sample-corpus/` — committed, tiny, keeps `load`/`ingest` runnable out of the box.
-- `data/corpus/` — full season snapshot, gitignored. **Never commit this.**
+- `data/corpus/` — the 2024 season corpus used by the eval. Stats from nflverse (CC BY 4.0).
 
 ## Related Docs
 

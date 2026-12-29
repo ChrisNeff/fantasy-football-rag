@@ -46,7 +46,7 @@ The build is the linter. Fix the code, not the rule.
 - Name any new package in your summary.
 - Auth is keyless (`DefaultAzureCredential`). Never introduce API keys or secrets.
 - Read `docs/chunking-decisions.md` before touching `src/Ingestion/`.
-- Never commit `data/corpus/`. Only `data/sample-corpus/` is tracked.
+- `data/corpus/` (the 2024 season) and `data/sample-corpus/` are tracked. The eval depends on the season corpus, so change it on purpose. Only add data you have the right to publish.
 - Commits use conventional-commit messages (`type(scope): subject`), one concern per commit, every commit builds. No AI co-author trailers.
 
 ## Protected files

@@ -4,6 +4,10 @@ All notable changes to this project are recorded here. Newest first.
 
 ## Unreleased
 
+### Added
+
+- The 2024 season corpus in `data/corpus/`, so the index can be rebuilt from a clone.
+
 ## 0.10.0 - 2026-12-26
 
 ### Added
