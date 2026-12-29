@@ -8,21 +8,12 @@ Two Azure services, strict division of labor — neither can do the other's job:
 |---|---|---|
 | **Job** | Models: turn text into vectors or answers | Memory + ranking: store chunks, retrieve by relevance |
 | **Used at ingest** | `text-embedding-3-small` embeds every chunk | Stores chunk documents (text + 1536-dim vector + metadata) |
-| **Used at query** | Embeds the question (same deployment — vectors must share geometry); `gpt-5-mini` writes the grounded answer (W4) | BM25 keyword + HNSW vector + RRF fusion → Top-K chunks; exact filters over typed fields |
+| **Used at query** | Embeds the question (same deployment — vectors must share geometry); `gpt-5-mini` writes the grounded answer | BM25 keyword + HNSW vector + RRF fusion → Top-K chunks; exact filters over typed fields |
 | **Never does** | Ranking, storage, filtering | Understanding or generating text |
 
 The LLM has no access to the corpus and can't rank it; Search can't read a sentence. RAG is the seam between them.
 
 ## Data Flow
-
-```
-Stats (CSV) + Articles (Markdown)
-        │
-        ▼  [Ingestion]  chunk → embed → index        (W2 — done)
-  Azure AI Search
-        │
-   Query ──► hybrid retrieve Top-K ──► grounded prompt ──► gpt-5-mini ──► Answer   (W3–W4)
-```
 
 ```mermaid
 flowchart TD
@@ -31,8 +22,8 @@ flowchart TD
         A2[Articles Markdown]
     end
 
-    subgraph Ingestion["Ingestion (W2 — done)"]
-        B1["StatsChunker<br/>one record per player-week"]
+    subgraph Ingestion["Ingestion (just ingest)"]
+        B1["StatsChunker<br/>player-week rows + season totals"]
         B2["ArticleChunker<br/>split on ## / ### headers"]
         C["Chunk records"]
         D["Embed<br/>text-embedding-3-small"]
@@ -40,12 +31,13 @@ flowchart TD
 
     E[("Azure AI Search<br/>hybrid index")]
 
-    subgraph QueryTime["Query Time (W3–W4)"]
+    subgraph QueryTime["Query time (just chat)"]
         F["User question"]
-        G["Hybrid retrieve<br/>Top-K chunks"]
-        H["Grounded prompt<br/>CRISP-LO"]
-        I["gpt-5-mini"]
-        J["Answer + citations"]
+        G["HybridRetriever<br/>keyword + vector, RRF, top 3"]
+        H["ContextFormatter<br/>question + SRC blocks"]
+        I["AIAgent (Agent Framework)<br/>gpt-5-mini"]
+        J["Answer with SRC citations"]
+        T["Session log + JSONL trace"]
     end
 
     A1 --> B1 --> C
@@ -53,30 +45,47 @@ flowchart TD
     C --> D --> E
     F --> G
     E --> G --> H --> I --> J
+    J --> T
 ```
 
-### Query Flow Detail (W3–W4, not yet built)
+### Query Flow Detail
 
 ```mermaid
 sequenceDiagram
-    participant U as "User (console)"
-    participant P as Program.cs
-    participant S as "Azure AI Search"
-    participant M as "gpt-5-mini (Foundry)"
+    participant U as User (console)
+    participant C as ChatCommand
+    participant R as HybridRetriever
+    participant F as Foundry
+    participant S as Azure AI Search
+    participant A as AIAgent
 
-    U->>P: ask a question
-    P->>S: hybrid retrieve (keyword + vector, Top-K)
-    S-->>P: ranked chunks
-    P->>M: CRISP-LO prompt (question + cited chunks)
-    M-->>P: answer JSON (claims cited by chunk ID, or "Unknown")
-    P-->>U: answer + source chunk IDs
+    U->>C: question
+    C->>R: RetrieveAsync(question, hybrid, top 3)
+    R->>F: embed question
+    F-->>R: vector
+    R->>S: keyword + vector search
+    S-->>R: chunks ranked by RRF
+    R-->>C: chunks
+    C->>A: RunAsync(history + question with SRC blocks)
+    A->>F: chat completion (system prompt + messages)
+    F-->>A: answer
+    A-->>C: AgentResponse
+    C->>C: write trace and session log, append to history
+    C-->>U: answer citing SRC ids
 ```
+
+History keeps each earlier turn's retrieved chunks, so the prompt grows with the session.
 
 ## Decisions
 
+The larger decisions have records in `docs/adr/`:
+[orchestration](adr/0001-microsoft-agent-framework.md),
+[retrieval](adr/0002-hybrid-search-rrf-top-3.md) and
+[chunking and embedding](adr/0003-app-owned-chunking-and-embedding.md).
+
 | Decision | Choice | Rationale |
 |---|---|---|
-| Chunking — stats | One text record per player-week | Atomic, retrievable, matches the data's natural grain |
+| Chunking — stats | One text record per player-week, plus a season total per player | Atomic, retrievable, matches the data's natural grain |
 | Chunking — articles | Structural split on `##`/`###` headers | Honors author structure, clean topic boundaries |
 | Chunk size | ~800 chars (500–1500 range) | See `docs/chunking-decisions.md` |
 | Overlap | 10–20% on prose only | Avoids mid-thought cuts; not needed on stat records |
@@ -104,25 +113,36 @@ Stat chunks carry typed fields (`Player`, `Team`, `Week`); article chunks carry 
 
 ## Code Structure
 
-- **Single-file console app** (`src/Program.cs`) — a top-level-statements `switch` on `args[0]`
-  dispatches to command handlers (`RunModelCheck`, `RunCorpusLoad`, `RunIngest`, ...). New
-  commands follow this pattern until it outgrows a single file.
-- **`src/Ingestion/`** — the chunk → embed → index pipeline: `Chunk.cs` (source-agnostic record),
-  `StatsChunker.cs` / `ArticleChunker.cs` (per-source chunking rules), `ChunkDocument.cs`
-  (the `FieldBuilder`-attributed POCO actually uploaded to the index), `SearchIndexer.cs`
-  (index creation + embed/upload orchestration). Full build rationale in
-  `docs/w2-ingestion-plan.md`.
+A single console project. `src/Program.cs` is a top-level-statements `switch` on the first
+argument that dispatches to a command class.
+
+| Folder | Contents |
+|---|---|
+| `src/Commands/Ingestion/` | `load` and `ingest` |
+| `src/Commands/Interactive/` | `model`, `query` and `chat` |
+| `src/Ingestion/` | `StatsChunker`, `ArticleChunker`, `Chunk`, `ChunkDocument` (index schema), `SearchIndexer` |
+| `src/Retrieval/` | `IRetriever`, `HybridRetriever`, `ContextFormatter` (system prompt and SRC blocks) |
+| `src/Foundry/` | `FoundryClientFactory` and stub mode |
+| `src/Tracing/` | `TraceWriter`, `TraceRecord` |
 
 ```mermaid
 flowchart LR
-    P["Program.cs<br/>(RunIngest)"] --> STAT["StatsChunker"]
-    P --> ART["ArticleChunker"]
-    STAT --> CH["Chunk<br/>(source-agnostic record)"]
-    ART --> CH
-    CH --> IDX["SearchIndexer"]
-    IDX -->|EnsureIndexAsync| SCHEMA["ChunkDocument<br/>(FieldBuilder POCO)"]
-    IDX -->|EmbedAndUploadAsync| AAIS[("Azure AI Search")]
-    SCHEMA --> AAIS
+    P["Program.cs"] --> ING["IngestCommand"]
+    P --> CHAT["ChatCommand"]
+    P --> Q["QueryCommand"]
+
+    ING --> CHUNK["StatsChunker<br/>ArticleChunker"]
+    ING --> IDX["SearchIndexer"]
+    CHAT --> RET["IRetriever<br/>HybridRetriever"]
+    Q --> RET
+    CHAT --> AG["AIAgent"]
+    CHAT --> TR["TraceWriter"]
+
+    ING --> FAC["FoundryClientFactory"]
+    CHAT --> FAC
+    Q --> FAC
+    IDX --> AAIS[("Azure AI Search")]
+    RET --> AAIS
 ```
 
 ## Config
